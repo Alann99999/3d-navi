@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.14)
 project(unitree_guide)
 #添加torch依赖
-find_package(Torch REQUIRED PATHS "/home/cjh/third_party_libs/libtorch")
+find_package(Torch REQUIRED PATHS "/home/ruth/libtorch")
 
 set(ROBOT_TYPE A1)         # The type of robot, support Go1 and A1 currently
 set(PLATFORM amd64)         # The platform to compile, support amd64 and arm64
@@ -133,6 +133,9 @@ endif()
 
 link_directories(
     ${GAZEBO_LIBRARY_DIRS}
+    /usr/lib/x86_64-linux-gnu/libcusparseLt/12
+    /usr/lib/x86_64-linux-gnu/nvshmem/12
+    /usr/local/cuda-12.6/extras/CUPTI/lib64
 )
 
 # aux_source_directory(src SRC_LIST)
@@ -141,7 +144,7 @@ file(GLOB_RECURSE SRC_LIST
     "src/*/*.cc"
 )
 
-set(CMAKE_CUDA_COMPILER /usr/local/cuda-12.2/bin/nvcc)  #torch编译加速
+set(CMAKE_CUDA_COMPILER /usr/local/cuda-12.6/bin/nvcc)  #torch编译加速
 set(CMAKE_CXX_STANDARD 17) #torch编译加速
 
 
@@ -151,6 +154,12 @@ target_link_libraries(state_from_gazebo ${catkin_LIBRARIES})
 
 add_executable(junior_ctrl src/main.cpp ${SRC_LIST})
 target_link_libraries(junior_ctrl ${TORCH_LIBRARIES})
+target_link_options(junior_ctrl PRIVATE
+    "-Wl,--allow-shlib-undefined"
+    "-Wl,-rpath,/usr/lib/x86_64-linux-gnu/libcusparseLt/12"
+    "-Wl,-rpath,/usr/lib/x86_64-linux-gnu/nvshmem/12"
+    "-Wl,-rpath,/usr/local/cuda-12.6/extras/CUPTI/lib64"
+)
 if(CATKIN_MAKE)
     target_link_libraries(junior_ctrl ${catkin_LIBRARIES})
     add_dependencies(junior_ctrl ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})

@@ -1,7 +1,18 @@
 <launch>
     <arg name="ctrl_level" default="highlevel"/>
 
-    <node pkg="unitree_legged_real" type="ros_udp" name="node_ros_udp" output="screen" args="$(arg ctrl_level)"/>
+    <!-- Go2 网络配置 (可通过命令行传入: robot_ip_high:=192.168.x.x) -->
+    <arg name="robot_ip_high" default="192.168.123.161"/>
+    <arg name="robot_port_high" default="8082"/>
+    <arg name="robot_ip_low"  default="192.168.123.10"/>
+    <arg name="robot_port_low"  default="8007"/>
+
+    <node pkg="unitree_legged_real" type="ros_udp" name="node_ros_udp" output="screen" args="$(arg ctrl_level)">
+        <param name="robot_ip_high"   value="$(arg robot_ip_high)"/>
+        <param name="robot_port_high" value="$(arg robot_port_high)"/>
+        <param name="robot_ip_low"    value="$(arg robot_ip_low)"/>
+        <param name="robot_port_low"  value="$(arg robot_port_low)"/>
+    </node>
 
     <param name="control_level" value="$(arg ctrl_level)"/>
 </launch>

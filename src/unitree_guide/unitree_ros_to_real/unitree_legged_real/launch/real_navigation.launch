@@ -1,0 +1,38 @@
+<launch>
+  <!-- ============================================================ -->
+  <!--  Go2 实机导航总启动文件                                        -->
+  <!--  一次性启动: UDP 桥接 + twist_sub + ego-planner                -->
+  <!--                                                              -->
+  <!--  网络拓扑:                                                    -->
+  <!--    笔记本 eno1: 192.168.1.50 (雷达) + 192.168.123.162 (Go2)    -->
+  <!--    雷达: 192.168.1.121 → 192.168.1.50                          -->
+  <!--    Go2:  192.168.123.161:8082 (可传参覆盖)                     -->
+  <!-- ============================================================ -->
+
+  <!-- Go2 网络配置 (默认值，可通过命令行覆盖) -->
+  <arg name="robot_ip_high" default="192.168.123.161"/>
+  <arg name="robot_port_high" default="8082"/>
+  <arg name="robot_ip_low"  default="192.168.123.10"/>
+  <arg name="robot_port_low"  default="8007"/>
+
+  <!-- 1. UDP 桥接到 Go2 高层控制 -->
+  <include file="$(find unitree_legged_real)/launch/real.launch">
+    <arg name="ctrl_level" value="highlevel"/>
+    <arg name="robot_ip_high" value="$(arg robot_ip_high)"/>
+    <arg name="robot_port_high" value="$(arg robot_port_high)"/>
+    <arg name="robot_ip_low" value="$(arg robot_ip_low)"/>
+    <arg name="robot_port_low" value="$(arg robot_port_low)"/>
+  </include>
+
+  <!-- 2. twist_sub: 订阅 /cmd_vel，转换为 Go2 HighCmd 并通过 UDP 发送 -->
+  <node pkg="unitree_legged_real" type="twist_sub" name="node_twist_sub" output="screen">
+    <param name="robot_ip_high"   value="$(arg robot_ip_high)"/>
+    <param name="robot_port_high" value="$(arg robot_port_high)"/>
+    <param name="robot_ip_low"    value="$(arg robot_ip_low)"/>
+    <param name="robot_port_low"  value="$(arg robot_port_low)"/>
+  </node>
+
+  <!-- 3. ego-planner 实机导航 -->
+  <include file="$(find ego_planner)/launch/run_on_real.launch"/>
+
+</launch>

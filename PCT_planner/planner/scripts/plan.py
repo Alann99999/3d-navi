@@ -28,7 +28,7 @@ cfg = Config()
 if args.scene == 'Building':
     tomo_file = 'building2_9'
     start_pos = np.array([-5.5, 6, 0.5], dtype=np.float32)
-    end_pos = np.array([2, -3, 4.5], dtype=np.float32)
+    end_pos = np.array([-0.5,-1.6, 1.5], dtype=np.float32)
 
 path_pub = rospy.Publisher("/pct_path", Path, latch=True, queue_size=1)
 planner = TomogramPlanner(cfg)

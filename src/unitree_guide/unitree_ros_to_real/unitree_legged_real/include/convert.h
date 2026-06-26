@@ -309,10 +309,10 @@ UNITREE_LEGGED_SDK::HighCmd rosMsg2Cmd(const geometry_msgs::Twist::ConstPtr &msg
     cmd.head[1] = 0xEF;
     cmd.levelFlag = UNITREE_LEGGED_SDK::HIGHLEVEL;
     cmd.mode = 0;
-    cmd.gaitType = 0;
-    cmd.speedLevel = 0;
-    cmd.footRaiseHeight = 0;
-    cmd.bodyHeight = 0;
+    cmd.gaitType = 1;       // 1 = trot gait
+    cmd.speedLevel = 1;     // 1 = medium speed
+    cmd.footRaiseHeight = 0.08f;  // 8cm foot clearance for trot
+    cmd.bodyHeight = 0.0f;  // neutral body height, Go2 onboard controller manages
     cmd.euler[0] = 0;
     cmd.euler[1] = 0;
     cmd.euler[2] = 0;
@@ -321,12 +321,32 @@ UNITREE_LEGGED_SDK::HighCmd rosMsg2Cmd(const geometry_msgs::Twist::ConstPtr &msg
     cmd.yawSpeed = 0.0f;
     cmd.reserve = 0;
 
-    cmd.velocity[0] = msg->linear.x;
-    cmd.velocity[1] = msg->linear.y;
-    cmd.yawSpeed = msg->angular.z;
+    // ---- Safety velocity clamping (last line of defense) ----
+    double vx = msg->linear.x;
+    double vy = msg->linear.y;
+    double vz = msg->angular.z;
 
-    cmd.mode = 2;
-    cmd.gaitType = 1;
+    // Clamp linear velocity to ±0.6 m/s
+    if (vx > 0.6)  vx = 0.6;
+    if (vx < -0.6) vx = -0.6;
+    if (vy > 0.6)  vy = 0.6;
+    if (vy < -0.6) vy = -0.6;
+
+    // Clamp yaw rate to ±0.5 rad/s
+    if (vz > 0.5)  vz = 0.5;
+    if (vz < -0.5) vz = -0.5;
+
+    // Deadband: if all velocity components are tiny, switch to idle/stand
+    // to prevent the robot from creeping or vibrating in place
+    if (fabs(vx) < 0.02 && fabs(vy) < 0.02 && fabs(vz) < 0.02) {
+        cmd.mode = 0;  // idle stand
+    } else {
+        cmd.mode = 2;  // walking mode (move_base velocity control)
+    }
+
+    cmd.velocity[0] = (float)vx;
+    cmd.velocity[1] = (float)vy;
+    cmd.yawSpeed     = (float)vz;
 
     return cmd;
 }

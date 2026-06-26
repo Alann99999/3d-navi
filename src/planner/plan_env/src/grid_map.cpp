@@ -412,7 +412,7 @@ void GridMap::raycastProcess()
       Eigen::Vector3d tmp = (ray_pt + half) * mp_.resolution_;
       length = (tmp - md_.camera_pos_).norm();
 
-      // if (length < mp_.min_ray_length_) break;
+      if (length < mp_.min_ray_length_) continue;
 
       vox_idx = setCacheOccupancy(tmp, 0);
 
@@ -591,6 +591,32 @@ void GridMap::clearAndInflateLocalMap()
         md_.occupancy_buffer_[idx] = mp_.clamp_min_log_ - mp_.unknown_flag_;
       }
     }
+
+  // ============================================================
+  // Robot body clearance: clear voxels around current LiDAR position
+  // to prevent the robot's own body from being mapped as obstacle
+  // Go2 body approx: X[-0.40, +0.30], Y[-0.25, +0.25], Z[-0.50, +0.05] from LiDAR
+  // ============================================================
+  {
+    const double body_clear_x_neg = 0.40, body_clear_x_pos = 0.30;
+    const double body_clear_y = 0.25;
+    const double body_clear_z_neg = 0.55, body_clear_z_pos = 0.05;
+
+    Eigen::Vector3i body_min, body_max;
+    Eigen::Vector3d body_clr_min = md_.camera_pos_ - Eigen::Vector3d(body_clear_x_neg, body_clear_y, body_clear_z_neg);
+    Eigen::Vector3d body_clr_max = md_.camera_pos_ + Eigen::Vector3d(body_clear_x_pos, body_clear_y, body_clear_z_pos);
+    posToIndex(body_clr_min, body_min);
+    posToIndex(body_clr_max, body_max);
+    boundIndex(body_min);
+    boundIndex(body_max);
+
+    for (int x = body_min(0); x <= body_max(0); ++x)
+      for (int y = body_min(1); y <= body_max(1); ++y)
+        for (int z = body_min(2); z <= body_max(2); ++z)
+        {
+          md_.occupancy_buffer_[toAddress(x, y, z)] = mp_.clamp_min_log_ - mp_.unknown_flag_;
+        }
+  }
 
   // inflate occupied voxels to compensate robot size
 

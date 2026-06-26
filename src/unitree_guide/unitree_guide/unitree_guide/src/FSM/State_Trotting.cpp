@@ -404,7 +404,7 @@ void State_Trotting::close_amp_save_file()
 
         if (current_pos > 0) {
             // 退回一个字符
-            outfile.seekp(current_pos - 1);
+            outfile.seekp(current_pos - std::streamoff(1));
         }
 
         // 写入结尾内容
